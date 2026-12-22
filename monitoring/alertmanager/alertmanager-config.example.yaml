@@ -1,0 +1,46 @@
+# Replace REPLACE_ME with your Discord or Slack webhook URL in
+# monitoring/alertmanager/alertmanager-config-secret.yaml (gitignored),
+# then apply with:
+#   kubectl apply -f monitoring/alertmanager/alertmanager-config-secret.yaml
+
+apiVersion: v1
+kind: Secret
+metadata:
+  name: alertmanager-webhook-secret
+  namespace: monitoring
+type: Opaque
+stringData:
+  WEBHOOK_URL: "https://discord.com/api/webhooks/REPLACE_ME/REPLACE_ME"
+---
+apiVersion: monitoring.coreos.com/v1alpha1
+kind: AlertmanagerConfig
+metadata:
+  name: sre-webhook-notifications
+  namespace: monitoring
+  labels:
+    alertmanager: main
+spec:
+  route:
+    groupBy: ["alertname", "namespace"]
+    groupWait: 10s
+    groupInterval: 30s
+    repeatInterval: 5m
+    receiver: discord-notifications
+  receivers:
+    # For Discord (native Alertmanager v0.25+ receiver):
+    - name: discord-notifications
+      discordConfigs:
+        - webhookURL:
+            name: alertmanager-webhook-secret
+            key: WEBHOOK_URL
+          sendResolved: true
+    # Alternative Slack receiver (switch route.receiver to "slack-notifications"):
+    # - name: slack-notifications
+    #   slackConfigs:
+    #     - apiURL:
+    #         name: alertmanager-webhook-secret
+    #         key: WEBHOOK_URL
+    #       channel: "#sre-alerts"
+    #       sendResolved: true
+    #       title: '[{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
+    #       text: '{{ range .Alerts }}*{{ .Annotations.summary }}*\n{{ .Annotations.description }}\n{{ end }}'

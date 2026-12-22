@@ -1,0 +1,36 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: online-boutique-sre-alerts
+  namespace: monitoring
+  labels:
+    app: online-boutique-sre
+spec:
+  groups:
+    - name: workload.rules
+      rules:
+        - alert: PodCrashLoopOrRestart
+          expr: |
+            max by (namespace, pod) (
+              kube_pod_container_status_waiting_reason{namespace="default", reason="CrashLoopBackOff"}
+            ) > 0
+            or
+            sum by (namespace, pod) (
+              increase(kube_pod_container_status_restarts_total{namespace="default"}[5m])
+            ) > 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Pod {{ $labels.namespace }}/{{ $labels.pod }} is crashing or restarting"
+            description: "Container restarts or CrashLoopBackOff detected in namespace {{ $labels.namespace }} for pod {{ $labels.pod }}."
+
+        - alert: WishlistServiceHTTP500Errors
+          expr: |
+            sum(rate(http_requests_total{job="wishlist-service", status=~"5.."}[1m])) > 0
+          for: 30s
+          labels:
+            severity: critical
+          annotations:
+            summary: "wishlist-service is returning HTTP 5xx errors"
+            description: "wishlist-service has emitted HTTP 5xx errors over the last minute (rate={{ $value }} req/s)."

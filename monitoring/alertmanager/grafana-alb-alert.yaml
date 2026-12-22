@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-alb-5xx-alert
+  namespace: monitoring
+  labels:
+    grafana_alert: "1"
+data:
+  alb-alert-rules.yaml: |
+    apiVersion: 1
+    groups:
+      - orgId: 1
+        name: alb-cloudwatch-alerts
+        folder: SRE Alerts
+        interval: 1m
+        rules:
+          - uid: alb-high-5xx-errors
+            title: ALBHigh5xxErrors
+            condition: C
+            for: 1m
+            noDataState: OK
+            execErrState: Alerting
+            labels:
+              severity: critical
+              alert_source: grafana-alb
+            annotations:
+              summary: "ALB HTTP 5xx errors detected via CloudWatch"
+              description: "AWS Application Load Balancer returned HTTP 5xx responses (covers edge/ALB-to-frontend 5xx, not internal pod-to-pod gRPC errors)."
+            data:
+              - refId: A
+                relativeTimeRange:
+                  from: 300
+                  to: 0
+                datasourceUid: cloudwatch
+                model:
+                  namespace: AWS/ApplicationELB
+                  metricName: HTTPCode_Target_5XX_Count
+                  statistic: Sum
+                  period: "60"
+                  region: ap-southeast-2
+                  queryMode: Metrics
+                  metricQueryType: 0
+                  metricEditorMode: 0
+                  dimensions: {}
+                  refId: A
+              - refId: B
+                relativeTimeRange:
+                  from: 300
+                  to: 0
+                datasourceUid: __expr__
+                model:
+                  type: reduce
+                  expression: A
+                  reducer: sum
+                  settings:
+                    mode: dropNN
+                  refId: B
+              - refId: C
+                relativeTimeRange:
+                  from: 300
+                  to: 0
+                datasourceUid: __expr__
+                model:
+                  type: threshold
+                  expression: B
+                  conditions:
+                    - evaluator:
+                        type: gt
+                        params: [0]
+                  refId: C
