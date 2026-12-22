@@ -1,5 +1,4 @@
-# Replace REPLACE_ME with your Discord or Slack webhook URL in
-# monitoring/alertmanager/alertmanager-config-secret.yaml (gitignored),
+# Copy to alertmanager-config-secret.yaml (gitignored), set WEBHOOK_URL below,
 # then apply with:
 #   kubectl apply -f monitoring/alertmanager/alertmanager-config-secret.yaml
 

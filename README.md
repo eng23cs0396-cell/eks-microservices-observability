@@ -21,7 +21,7 @@ Production-style Cloud & SRE portfolio project extending Google's **Online Bouti
   - `kube-prometheus-stack` (`96.5.0`) with `ServiceMonitor` scraping `wishlist-service` every `15s`.
   - `grafana-community/loki` (`22.2.0`) + `grafana/alloy` (`1.17.0`) DaemonSet shipping pod logs to Loki.
   - Grafana CloudWatch data source (IRSA) graphing ALB `RequestCount` and `HTTPCode_*_5XX_Count`.
-  - Alerting in Alertmanager UI (`PodCrashLoopOrRestart`, `WishlistServiceHTTP500Errors`) and Grafana Alerting UI (`ALBHigh5xxErrors`), with an optional Discord/Slack webhook template (`monitoring/alertmanager/alertmanager-config.example.yaml`).
+  - Dual alerting to Discord via Alertmanager (`PodCrashLoopOrRestart`, `WishlistServiceHTTP500Errors`) and Grafana Alerting (`ALBHigh5xxErrors`).
 
 ---
 
@@ -37,7 +37,7 @@ Production-style Cloud & SRE portfolio project extending Google's **Online Bouti
 
 ## Quick Deployment & Teardown Flow
 
-1. Set your public IPv4 CIDR in `infra/terraform/envs/dev/terraform.tfvars` (gitignored; `deploy-all.ps1` injects it into `k8s/ingress/alb-ingress.yaml` at deploy time so your IP is never committed). *(Optional: copy `monitoring/alertmanager/alertmanager-config.example.yaml` to `alertmanager-config-secret.yaml` if you want Discord/Slack notifications.)*
+1. Set your public IPv4 CIDR in `infra/terraform/envs/dev/terraform.tfvars` (gitignored; `deploy-all.ps1` injects it into `k8s/ingress/alb-ingress.yaml` at deploy time so your IP is never committed), and paste your Discord webhook URL into `monitoring/alertmanager/alertmanager-config-secret.yaml` (gitignored).
 2. Provision EKS & deploy:
    ```powershell
    . .\scripts\export-aws-env.ps1

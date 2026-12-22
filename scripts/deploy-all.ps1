@@ -70,16 +70,11 @@ kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f 
 Assert-Ok "ensure monitoring namespace"
 
 $SecretConfig = Join-Path $RepoRoot "monitoring\alertmanager\alertmanager-config-secret.yaml"
-if (Test-Path $SecretConfig) {
-    if ((Get-Content $SecretConfig -Raw) -match "REPLACE_ME") {
-        Write-Host "Skipping alertmanager-config-secret.yaml (still contains REPLACE_ME). Alerts will display in Alertmanager and Grafana UIs."
-    } else {
-        kubectl apply -f $SecretConfig
-        Assert-Ok "apply alertmanager-config-secret"
-    }
-} else {
-    Write-Host "No alertmanager-config-secret.yaml found; alerts will display in the Alertmanager and Grafana UIs without external webhook notifications."
+if (-not (Test-Path $SecretConfig) -or ((Get-Content $SecretConfig -Raw) -match 'WEBHOOK_URL:\s*"[^"]*REPLACE_ME')) {
+    throw "Paste your Discord webhook URL into $SecretConfig (replace REPLACE_ME) before running deploy-all.ps1."
 }
+kubectl apply -f $SecretConfig
+Assert-Ok "apply alertmanager-config-secret"
 
 helm upgrade --install kube-prometheus-stack prometheus-community/kube-prometheus-stack `
     --version 96.5.0 `

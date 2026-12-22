@@ -6,6 +6,30 @@ metadata:
   labels:
     grafana_alert: "1"
 data:
+  alb-alert-contactpoints.yaml: |
+    apiVersion: 1
+    contactPoints:
+      - orgId: 1
+        name: sre-webhook
+        receivers:
+          - uid: sre-discord-webhook
+            type: discord
+            settings:
+              url: "${WEBHOOK_URL}"
+              use_discord_username: false
+            disableResolveMessage: false
+  alb-alert-policies.yaml: |
+    apiVersion: 1
+    policies:
+      - orgId: 1
+        receiver: grafana-default-email
+        routes:
+          - receiver: sre-webhook
+            object_matchers:
+              - ["alert_source", "=", "grafana-alb"]
+            group_wait: 10s
+            group_interval: 1m
+            repeat_interval: 5m
   alb-alert-rules.yaml: |
     apiVersion: 1
     groups:
